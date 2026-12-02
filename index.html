@@ -220,7 +220,7 @@
           <div class="grid grid-cols-3 gap-2.5 p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-center">
             <div>
               <div class="text-[11px] font-bold text-emerald-800">Durasi Ujian</div>
-              <div class="text-sm sm:text-base font-black text-emerald-950">120 Menit</div>
+              <div class="text-sm sm:text-base font-black text-emerald-950">90 Menit</div>
             </div>
             <div class="border-x border-emerald-200">
               <div class="text-[11px] font-bold text-emerald-800">Jumlah Soal</div>
@@ -235,7 +235,7 @@
           <label class="flex items-start gap-3 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 cursor-pointer">
             <input type="checkbox" id="check-integrity" required class="mt-0.5 w-4 h-4 accent-emerald-800 rounded" />
             <span class="text-xs text-slate-700 leading-relaxed">
-              <strong>Pakta Integritas:</strong> Saya berjanji mengerjakan asesmen ini dengan jujur, tidak membuka tab/aplikasi lain, dan memahami bahwa <strong>3 kali pelanggaran</strong> akan mendiskualifikasi sesi ujian secara otomatis.
+              <strong>Pakta Integritas:</strong> Saya berjanji mengerjakan asesmen ini dengan jujur, tidak membuka tab/aplikasi lain, dan memahami bahwa <strong>4 kali pelanggaran</strong> akan mendiskualifikasi sesi ujian secara otomatis.
             </span>
           </label>
 
@@ -313,11 +313,11 @@
 
         <div class="flex items-center gap-2 sm:gap-3">
           <div id="exam-violation-badge" class="px-2.5 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-extrabold text-slate-700">
-            🛡️ Pelanggaran: <span id="exam-violation-count">0</span>/3
+            🛡️ Pelanggaran: <span id="exam-violation-count">0</span>/4
           </div>
 
           <div id="exam-timer-box" class="px-3 py-1.5 rounded-xl bg-emerald-950 text-amber-300 font-mono text-sm sm:text-base font-black tracking-wider shadow-xs">
-            120:00
+            90:00
           </div>
 
           <button
@@ -855,8 +855,8 @@
       TEACHER_NAME: 'Salmawaty Abdullah, S. Pd.',
       TEACHER_PINS: ['0212'],
       EXAM_TOKEN: 'istigfar',
-      EXAM_DURATION_SECONDS: 120 * 60,
-      MAX_VIOLATIONS: 3,
+      EXAM_DURATION_SECONDS: 90 * 60,
+      MAX_VIOLATIONS: 4,
       DEFAULT_KKM: 75,
       DEFAULT_CLOUD_URL: '',
       STORAGE_KEYS: {
@@ -1686,7 +1686,7 @@
         examState.remainingSeconds = Math.max(0, examState.remainingSeconds - 1);
         updateTimerDisplay();
         if (examState.remainingSeconds <= 0) {
-          finishExamSession(false, 'Waktu ujian habis (120 menit)');
+          finishExamSession(false, 'Waktu ujian habis (90 menit)');
         }
       }, 1000);
 
@@ -2283,7 +2283,7 @@
             <td class="p-3 text-center"><span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${statusCls}">${escapeLksHtml(s.status)}</span></td>
             <td class="p-3 text-center font-bold">${Number(s.answeredCount || 0)} / ${Number(s.totalQuestions || 30)}</td>
             <td class="p-3 text-center font-black text-emerald-800">${Number(s.liveScore || 0)}</td>
-            <td class="p-3 text-center font-bold ${Number(s.violations || 0) > 0 ? 'text-red-600' : 'text-slate-600'}">${Number(s.violations || 0)}/3</td>
+            <td class="p-3 text-center font-bold ${Number(s.violations || 0) > 0 ? 'text-red-600' : 'text-slate-600'}">${Number(s.violations || 0)}/${CONFIG.MAX_VIOLATIONS}</td>
             <td class="p-3 text-center">
               <button
                 type="button"
@@ -3246,7 +3246,7 @@
             <div>
               <div class="text-sm sm:text-base font-black uppercase">MTs TERPADU AL ISHLAH GORONTALO</div>
               <div class="text-xs font-bold">LEMBAR KERJA SISWA (LKS) — ASESMEN SUMATIF AKHIR SEMESTER (SAS)</div>
-              <div class="text-[11px] text-slate-600">Mata Pelajaran: Akidah Akhlak (Kelas VIII) • Waktu: 120 Menit • Guru: Salmawaty Abdullah, S. Pd.</div>
+              <div class="text-[11px] text-slate-600">Mata Pelajaran: Akidah Akhlak (Kelas VIII) • Waktu: 90 Menit • Guru: Salmawaty Abdullah, S. Pd.</div>
             </div>
           </div>
 
@@ -3427,7 +3427,21 @@
         const kkm = getTeacherKKM();
         const examToken = getExamToken();
 
-        let html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        // Kloning DOM agar status tampilan selalu di-reset ke Halaman Login Peserta
+        const clonedRoot = document.documentElement.cloneNode(true);
+        clonedRoot.querySelector('#main-header')?.classList.remove('hidden');
+        clonedRoot.querySelector('#view-login')?.classList.remove('hidden');
+        ['#view-exam', '#view-receipt', '#view-teacher', '#modal-teacher-pin', '#modal-lks-viewer', '#modal-lks-print', '#custom-confirm-modal'].forEach(sel => {
+          clonedRoot.querySelector(sel)?.classList.add('hidden');
+        });
+        clonedRoot.querySelector('#teacher-tab-live')?.classList.remove('hidden');
+        ['#teacher-tab-lks', '#teacher-tab-rekap', '#teacher-tab-analisis', '#teacher-tab-settings'].forEach(sel => {
+          clonedRoot.querySelector(sel)?.classList.add('hidden');
+        });
+        const toastBox = clonedRoot.querySelector('#toast-container');
+        if (toastBox) toastBox.innerHTML = '';
+
+        let html = '<!DOCTYPE html>\n' + clonedRoot.outerHTML;
         html = html.replace(/DEFAULT_CLOUD_URL:\s*'[^']*'/, `DEFAULT_CLOUD_URL: '${cloudUrl.replace(/'/g, "\\'")}'`);
         html = html.replace(/DEFAULT_KKM:\s*\d+/, `DEFAULT_KKM: ${kkm}`);
         html = html.replace(/EXAM_TOKEN:\s*'[^']*'/, `EXAM_TOKEN: '${examToken.replace(/'/g, "\\'")}'`);
@@ -3598,7 +3612,7 @@
         "    const uS = getUnblockSheet(), uL = uS.getLastRow();",
         "    if (uL > 1) { const uD = uS.getRange(2,2,uL-1,5).getValues(); for (let i=0;i<uD.length;i++) if (String(uD[i][0])===sKey) latestUnblockMs = Math.max(latestUnblockMs, Number(uD[i][4]||0)); }",
         "    const vS = getViolationSheet(), vL = vS.getLastRow();",
-        "    if (vL > 1) { const vD = vS.getRange(2,2,vL-1,8).getValues(); for (let i=0;i<vD.length;i++) if (String(vD[i][0])===sKey && String(vD[i][7])==='AKTIF') { activeViol = Math.max(activeViol, Number(vD[i][3]||0)); if (String(vD[i][4])==='Terdiskualifikasi' || activeViol>=3) isDisq = true; } }",
+        "    if (vL > 1) { const vD = vS.getRange(2,2,vL-1,8).getValues(); for (let i=0;i<vD.length;i++) if (String(vD[i][0])===sKey && String(vD[i][7])==='AKTIF') { activeViol = Math.max(activeViol, Number(vD[i][3]||0)); if (String(vD[i][4])==='Terdiskualifikasi' || activeViol>=4) isDisq = true; } }",
         "    return buildOutput({ status: 'success', isDisqualified: isDisq, activeViolations: activeViol, latestUnblockMs: latestUnblockMs });",
         "  }",
         "  if (!TEACHER_PINS.includes(String(p.pin||'').trim())) return buildOutput({ status: 'unauthorized', records: [], liveSessions: [], violations: [] });",
@@ -3624,13 +3638,12 @@
         }
       } catch (e) {}
 
+      // Pastikan tampilan awal saat halaman dibuka selalu Portal Login Peserta
+      safeRemoveStorage(CONFIG.STORAGE_KEYS.TEACHER_AUTH);
+      returnToLoginPortal();
       updateLoginCloudPill();
       setupAntiCheatListeners();
       initAppsScriptTemplate();
-
-      if (safeGetStorage(CONFIG.STORAGE_KEYS.TEACHER_AUTH, '') === '1') {
-        enterTeacherPanel();
-      }
     });
   </script>
 </body>
